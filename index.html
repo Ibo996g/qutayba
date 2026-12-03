@@ -1,0 +1,1640 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مختبر أسس هندسة الكهرباء العملي | EML-003</title>
+    <!-- تحميل Tailwind CSS للتنسيق المتجاوب -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- تحميل أيقونات Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- تحميل خط Cairo العربي الحديث -->
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Cairo', 'system-ui', '-apple-system', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* تخصيصات جمالية وهندسية للمختبر */
+        body {
+            background-color: #090e1a;
+            color: #f8fafc;
+            overflow-x: hidden;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+            -webkit-touch-callout: none;
+        }
+
+        /* السماح بتحديد ونسخ النص داخل نافذة تصدير التقرير فقط */
+        #report-output, .allow-select {
+            -webkit-user-select: text !important;
+            -moz-user-select: text !important;
+            -ms-user-select: text !important;
+            user-select: text !important;
+        }
+
+        /* شاشات العرض الرقمية 7-Segment LED */
+        .led-display-red {
+            background: radial-gradient(circle at center, #2a0808 0%, #110202 100%);
+            color: #ff2a2a;
+            text-shadow: 0 0 8px rgba(255, 42, 42, 0.85), 0 0 16px rgba(255, 0, 0, 0.4);
+            font-family: 'JetBrains Mono', monospace;
+            border: 2px solid #3f1515;
+            box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.9);
+        }
+
+        .led-display-green {
+            background: radial-gradient(circle at center, #062818 0%, #02110a 100%);
+            color: #10b981;
+            text-shadow: 0 0 8px rgba(16, 185, 129, 0.8), 0 0 14px rgba(16, 185, 129, 0.35);
+            font-family: 'JetBrains Mono', monospace;
+            border: 2px solid #134e35;
+            box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.9);
+        }
+
+        .lcd-display-dmm {
+            background: linear-gradient(180deg, #9eb39c 0%, #8ca38a 100%);
+            color: #111b11;
+            font-family: 'JetBrains Mono', monospace;
+            border: 3px solid #27272a;
+            box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.35);
+        }
+
+        /* لوحة التدريب الخضراء EML-003 */
+        .pcb-board {
+            background-color: #0d5c32;
+            background-image: 
+                radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px),
+                linear-gradient(135deg, rgba(255,255,255,0.04) 0%, rgba(0,0,0,0.2) 100%);
+            background-size: 16px 16px, 100% 100%;
+            border: 6px solid #786a58;
+            box-shadow: 0 12px 35px rgba(0, 0, 0, 0.65), inset 0 0 25px rgba(0, 0, 0, 0.45);
+        }
+
+        /* المقابس التفاعلية Banana Sockets */
+        .banana-socket {
+            width: 18px;
+            height: 18px;
+            border-radius: 9999px;
+            border: 2.5px solid #cbd5e1;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.6), inset 0 2px 3px rgba(0,0,0,0.8);
+            cursor: pointer;
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+            position: relative;
+        }
+        .banana-socket:hover {
+            transform: scale(1.25);
+            box-shadow: 0 0 10px #facc15;
+            z-index: 20;
+        }
+        .banana-socket.selected-socket {
+            transform: scale(1.3);
+            box-shadow: 0 0 0 3px #facc15, 0 0 14px #facc15;
+            animation: pulseSocket 1s infinite;
+        }
+        @keyframes pulseSocket {
+            0%, 100% { box-shadow: 0 0 0 2px #facc15; }
+            50% { box-shadow: 0 0 0 5px rgba(250, 204, 21, 0.4); }
+        }
+
+        /* ثقوب لوحة التجارب Breadboard */
+        .bb-hole {
+            width: 10px;
+            height: 10px;
+            background-color: #1e293b;
+            border: 1.5px solid #94a3b8;
+            border-radius: 2px;
+            box-shadow: inset 0 1px 2px rgba(0,0,0,0.8);
+        }
+
+        /* منزلقات مخصصة */
+        input[type="range"] {
+            accent-color: #38bdf8;
+            cursor: pointer;
+        }
+
+        /* منع الطباعة لحماية المحتوى */
+        @media print {
+            body * {
+                display: none !important;
+            }
+            body::after {
+                content: "عذراً، طباعة أو حفظ محتوى المختبر غير مصرح به لحماية حقوق الملكية.";
+                display: block;
+                text-align: center;
+                font-size: 22px;
+                font-weight: bold;
+                color: #ef4444;
+                padding: 60px 20px;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans select-none" oncontextmenu="return false;" ondragstart="return false;">
+
+    <!-- إشعار الحماية العائم عند محاولة النقر الأيمن أو استخدام اختصارات المطورين -->
+    <div id="security-toast" class="fixed bottom-5 left-5 z-50 bg-rose-950/95 border border-rose-500 text-rose-100 px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3 transform translate-y-28 opacity-0 transition-all duration-300 pointer-events-none">
+        <i class="fa-solid fa-shield-halved text-rose-400 text-xl"></i>
+        <div>
+            <div class="font-bold text-xs text-rose-300">حماية حقوق الملكية</div>
+            <div id="security-toast-msg" class="text-xs text-white">تم تعطيل هذه الخاصية لحماية حقوق الملكية.</div>
+        </div>
+    </div>
+
+    <!-- الشريط العلوي للمختبر (Header) -->
+    <header class="bg-slate-900/90 backdrop-blur-md border-b border-slate-800 sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <!-- عنوان المختبر -->
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-emerald-500 to-cyan-600 flex items-center justify-center text-white shadow-lg shadow-emerald-500/20">
+                    <i class="fa-solid fa-bolt-lightning text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg md:text-xl font-extrabold text-white tracking-tight">
+                        مختبر أسس هندسة الكهرباء العملي
+                    </h1>
+                    <p class="text-xs text-slate-400">
+                        محاكاة متكاملة للوحة التدريب <span class="text-emerald-400 font-mono font-bold">EML-003</span> ولوحة التجارب والأجهزة المختبرية
+                    </p>
+                </div>
+            </div>
+
+            <!-- أزرار التجارب الجاهزة -->
+            <div class="flex flex-wrap items-center gap-2">
+                <span class="text-xs text-slate-400 hidden lg:inline ml-1"><i class="fa-solid fa-flask text-cyan-400 ml-1"></i>تجارب جاهزة:</span>
+                <button onclick="loadPreset('ohm')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-emerald-600/30 border border-slate-700 hover:border-emerald-500 text-xs font-bold text-slate-200 transition cursor-pointer">
+                    1. قانون أوم
+                </button>
+                <button onclick="loadPreset('series')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-cyan-600/30 border border-slate-700 hover:border-cyan-500 text-xs font-bold text-slate-200 transition cursor-pointer">
+                    2. ربط التوالي
+                </button>
+                <button onclick="loadPreset('parallel')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-amber-600/30 border border-slate-700 hover:border-amber-500 text-xs font-bold text-slate-200 transition cursor-pointer">
+                    3. ربط التوازي
+                </button>
+                <button onclick="loadPreset('ac_scope')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-purple-600/30 border border-slate-700 hover:border-purple-500 text-xs font-bold text-slate-200 transition cursor-pointer">
+                    4. موجات AC
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- المحتوى الرئيسي للمختبر -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-4 py-5 space-y-6">
+
+        <!-- شريط الحالة السريع والقراءات اللحظية للدائرة -->
+        <section class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3 flex items-center justify-between">
+                <div>
+                    <div class="text-xs text-slate-400">الجهد الكلي المطبق (V)</div>
+                    <div id="stat-voltage" class="text-lg sm:text-xl font-extrabold font-mono text-emerald-400 mt-0.5">10.00 V</div>
+                </div>
+                <div class="w-9 h-9 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center">
+                    <i class="fa-solid fa-plug-circle-bolt"></i>
+                </div>
+            </div>
+            <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3 flex items-center justify-between">
+                <div>
+                    <div class="text-xs text-slate-400">المقاومة المكافئة (Req)</div>
+                    <div id="stat-resistance" class="text-lg sm:text-xl font-extrabold font-mono text-amber-400 mt-0.5">1000 Ω</div>
+                </div>
+                <div class="w-9 h-9 rounded-lg bg-amber-500/10 text-amber-400 flex items-center justify-center">
+                    <i class="fa-solid fa-wave-square"></i>
+                </div>
+            </div>
+            <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3 flex items-center justify-between">
+                <div>
+                    <div class="text-xs text-slate-400">التيار الكلي المار (I)</div>
+                    <div id="stat-current" class="text-lg sm:text-xl font-extrabold font-mono text-cyan-400 mt-0.5">10.00 mA</div>
+                </div>
+                <div class="w-9 h-9 rounded-lg bg-cyan-500/10 text-cyan-400 flex items-center justify-center">
+                    <i class="fa-solid fa-gauge-high"></i>
+                </div>
+            </div>
+            <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3 flex items-center justify-between">
+                <div>
+                    <div class="text-xs text-slate-400">القدرة المستهلكة (P)</div>
+                    <div id="stat-power" class="text-lg sm:text-xl font-extrabold font-mono text-rose-400 mt-0.5">100.0 mW</div>
+                </div>
+                <div class="w-9 h-9 rounded-lg bg-rose-500/10 text-rose-400 flex items-center justify-center">
+                    <i class="fa-solid fa-fire-flame-curved"></i>
+                </div>
+            </div>
+        </section>
+
+        <!-- القسم الأول: لوحة التدريب الإلكتروني (EML-003 Trainer Board) + لوحة التجارب (Breadboard) -->
+        <section class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+            
+            <!-- لوحة التدريب الإلكتروني EML-003 (7 أعمدة على الشاشات الكبيرة) -->
+            <div class="xl:col-span-7 pcb-board rounded-2xl p-4 sm:p-5 relative overflow-hidden" id="eml-board-container">
+                <!-- طبقة رسم الأسلاك التفاعلية SVG -->
+                <svg id="wires-svg" class="absolute inset-0 w-full h-full pointer-events-none z-10"></svg>
+
+                <!-- رأس اللوحة -->
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-emerald-400/30 relative z-20">
+                    <div class="flex items-center gap-2">
+                        <span class="px-2.5 py-0.5 rounded bg-amber-400 text-slate-950 font-mono font-extrabold text-xs">EML-003</span>
+                        <h2 class="text-sm sm:text-base font-extrabold text-white tracking-wide">ELECTRICAL MEASUREMENT LAB</h2>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <!-- اختيار لون السلك -->
+                        <div class="flex items-center gap-1 bg-black/40 px-2 py-1 rounded-lg border border-white/15">
+                            <span class="text-[11px] text-emerald-100 ml-1">لون السلك:</span>
+                            <button onclick="setWireColor('#ef4444', this)" class="wire-color-btn w-4 h-4 rounded-full bg-red-500 ring-2 ring-white cursor-pointer" title="أحمر"></button>
+                            <button onclick="setWireColor('#3b82f6', this)" class="wire-color-btn w-4 h-4 rounded-full bg-blue-500 opacity-70 hover:opacity-100 cursor-pointer" title="أزرق"></button>
+                            <button onclick="setWireColor('#facc15', this)" class="wire-color-btn w-4 h-4 rounded-full bg-yellow-400 opacity-70 hover:opacity-100 cursor-pointer" title="أصفر"></button>
+                            <button onclick="setWireColor('#10b981', this)" class="wire-color-btn w-4 h-4 rounded-full bg-emerald-400 opacity-70 hover:opacity-100 cursor-pointer" title="أخضر"></button>
+                        </div>
+                        <button onclick="clearAllWires()" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold shadow cursor-pointer transition">
+                            <i class="fa-solid fa-trash-can ml-1"></i>مسح الأسلاك
+                        </button>
+                    </div>
+                </div>
+
+                <!-- مصفوفة العناصر الإلكترونية على اللوحة -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4 relative z-20">
+                    <!-- وحدة المفاتيح والملفات -->
+                    <div class="bg-emerald-950/60 border border-emerald-400/30 rounded-xl p-3">
+                        <div class="text-xs font-bold text-amber-300 mb-2 flex items-center justify-between">
+                            <span>SWITCHES & COILS</span>
+                            <span class="text-[10px] text-emerald-200">انقر للتبديل</span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button id="sw1-btn" onclick="toggleSwitch(1)" class="flex items-center justify-between bg-slate-900/80 border border-slate-600 rounded-lg px-2.5 py-1.5 text-xs font-mono text-white cursor-pointer">
+                                <span>SW1</span>
+                                <span id="sw1-state" class="px-1.5 py-0.5 rounded bg-emerald-500 text-slate-950 font-bold text-[10px]">ON</span>
+                            </button>
+                            <button id="sw2-btn" onclick="toggleSwitch(2)" class="flex items-center justify-between bg-slate-900/80 border border-slate-600 rounded-lg px-2.5 py-1.5 text-xs font-mono text-white cursor-pointer">
+                                <span>SW2</span>
+                                <span id="sw2-state" class="px-1.5 py-0.5 rounded bg-slate-600 text-slate-200 font-bold text-[10px]">OFF</span>
+                            </button>
+                        </div>
+                        <div class="mt-2.5 pt-2 border-t border-emerald-500/20 flex items-center justify-between text-xs font-mono text-emerald-100">
+                            <span>L1: 10mH</span>
+                            <div class="flex gap-2">
+                                <div class="banana-socket bg-red-600" data-socket="L1_A" onclick="handleSocketClick(this, 'طرف الملف L1')"></div>
+                                <div class="banana-socket bg-red-600" data-socket="L1_B" onclick="handleSocketClick(this, 'طرف الملف L1')"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- مصفوفة المقاومات الثابتة -->
+                    <div class="bg-emerald-950/60 border border-emerald-400/30 rounded-xl p-3">
+                        <div class="text-xs font-bold text-amber-300 mb-2">RESISTORS BANK</div>
+                        <div class="space-y-2 text-xs font-mono">
+                            <div class="flex items-center justify-between">
+                                <div class="banana-socket bg-emerald-500" data-socket="R1_A" onclick="handleSocketClick(this, 'R1 (100Ω)')"></div>
+                                <span class="text-white font-bold">R1: 100Ω</span>
+                                <div class="banana-socket bg-emerald-500" data-socket="R1_B" onclick="handleSocketClick(this, 'R1 (100Ω)')"></div>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <div class="banana-socket bg-emerald-500" data-socket="R2_A" onclick="handleSocketClick(this, 'R2 (1kΩ)')"></div>
+                                <span class="text-white font-bold">R2: 1kΩ</span>
+                                <div class="banana-socket bg-emerald-500" data-socket="R2_B" onclick="handleSocketClick(this, 'R2 (1kΩ)')"></div>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <div class="banana-socket bg-emerald-500" data-socket="R3_A" onclick="handleSocketClick(this, 'R3 (4.7kΩ)')"></div>
+                                <span class="text-white font-bold">R3: 4.7kΩ</span>
+                                <div class="banana-socket bg-emerald-500" data-socket="R3_B" onclick="handleSocketClick(this, 'R3 (4.7kΩ)')"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- المقاومة المتغيرة والمكثفات -->
+                    <div class="bg-emerald-950/60 border border-emerald-400/30 rounded-xl p-3">
+                        <div class="text-xs font-bold text-amber-300 mb-1 flex justify-between">
+                            <span>POTENTIOMETER</span>
+                            <span id="pot-val-label" class="font-mono text-cyan-300">5.0kΩ</span>
+                        </div>
+                        <input type="range" id="eml-pot-slider" min="100" max="10000" step="100" value="5000" oninput="updatePotentiometer(this.value)" class="w-full h-1.5 bg-slate-800 rounded-lg mb-2">
+                        <div class="flex items-center justify-between text-xs font-mono pt-1 border-t border-emerald-500/20">
+                            <span>C1: 10µF</span>
+                            <div class="flex gap-2">
+                                <div class="banana-socket bg-yellow-400" data-socket="C1_A" onclick="handleSocketClick(this, 'مكثف C1 (+)')"></div>
+                                <div class="banana-socket bg-yellow-400" data-socket="C1_B" onclick="handleSocketClick(this, 'مكثف C1 (-)')"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- مصدرا الجهد المستمر المدمجان في أسفل اللوحة (مطابقان للصورة) -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 relative z-20">
+                    <!-- مجهز القدرة الأيسر (DC Supply 1) -->
+                    <div class="bg-[#e5e2d9] text-slate-900 rounded-xl p-3 border-2 border-slate-400 shadow-inner">
+                        <div class="flex items-center justify-between mb-1.5">
+                            <span class="text-[11px] font-extrabold text-slate-700">DC SUPPLY 1 (0-15V)</span>
+                            <span id="eml-psu1-led" class="w-2.5 h-2.5 rounded-full bg-red-600 shadow-[0_0_8px_#dc2626]"></span>
+                        </div>
+                        <div class="led-display-red rounded-lg px-3 py-1.5 flex items-center justify-between mb-2.5">
+                            <div class="text-center">
+                                <div id="eml-psu1-curr" class="text-lg font-bold tracking-wider">0.01</div>
+                                <div class="text-[9px] text-red-300/80">CURRENT (A)</div>
+                            </div>
+                            <div class="h-6 w-px bg-red-900/60"></div>
+                            <div class="text-center">
+                                <div id="eml-psu1-volt" class="text-lg font-bold tracking-wider">10.0</div>
+                                <div class="text-[9px] text-red-300/80">VOLTAGE (V)</div>
+                            </div>
+                        </div>
+                        <div class="space-y-2">
+                            <div>
+                                <div class="flex justify-between text-[10px] font-bold text-slate-700 mb-0.5">
+                                    <span>ضبط الفولتية (Fine/Coarse)</span>
+                                    <span id="eml-psu1-slider-val">10.0 V</span>
+                                </div>
+                                <input type="range" id="eml-psu1-slider" min="0" max="15" step="0.1" value="10.0" oninput="setMainVoltage(this.value)" class="w-full h-1.5 bg-slate-400 rounded-lg">
+                            </div>
+                            <div class="flex items-center justify-between pt-1">
+                                <button id="eml-psu1-power-btn" onclick="toggleMainPower()" class="px-3 py-1 rounded bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-xs shadow cursor-pointer">
+                                    POWER: ON
+                                </button>
+                                <div class="flex items-center gap-2">
+                                    <div class="flex flex-col items-center">
+                                        <div class="banana-socket bg-slate-900" data-socket="PSU1_NEG" onclick="handleSocketClick(this, 'سالب المصدر 1 (-)')"></div>
+                                        <span class="text-[9px] font-bold mt-0.5">-</span>
+                                    </div>
+                                    <div class="flex flex-col items-center">
+                                        <div class="banana-socket bg-emerald-600" data-socket="PSU1_GND" onclick="handleSocketClick(this, 'أرضي المصدر 1 (GND)')"></div>
+                                        <span class="text-[9px] font-bold mt-0.5">GND</span>
+                                    </div>
+                                    <div class="flex flex-col items-center">
+                                        <div class="banana-socket bg-red-600" data-socket="PSU1_POS" onclick="handleSocketClick(this, 'موجب المصدر 1 (+)')"></div>
+                                        <span class="text-[9px] font-bold mt-0.5">+</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- مجهز القدرة الأيمن (DC Supply 2) -->
+                    <div class="bg-[#e5e2d9] text-slate-900 rounded-xl p-3 border-2 border-slate-400 shadow-inner">
+                        <div class="flex items-center justify-between mb-1.5">
+                            <span class="text-[11px] font-extrabold text-slate-700">DC SUPPLY 2 (AUX)</span>
+                            <span class="w-2.5 h-2.5 rounded-full bg-red-600 shadow-[0_0_8px_#dc2626]"></span>
+                        </div>
+                        <div class="led-display-red rounded-lg px-3 py-1.5 flex items-center justify-between mb-2.5">
+                            <div class="text-center">
+                                <div class="text-lg font-bold tracking-wider">0.00</div>
+                                <div class="text-[9px] text-red-300/80">CURRENT (A)</div>
+                            </div>
+                            <div class="h-6 w-px bg-red-900/60"></div>
+                            <div class="text-center">
+                                <div id="eml-psu2-volt" class="text-lg font-bold tracking-wider">15.0</div>
+                                <div class="text-[9px] text-red-300/80">VOLTAGE (V)</div>
+                            </div>
+                        </div>
+                        <div class="space-y-2">
+                            <div>
+                                <div class="flex justify-between text-[10px] font-bold text-slate-700 mb-0.5">
+                                    <span>فولتية المصدر المساعد</span>
+                                    <span id="eml-psu2-slider-val">15.0 V</span>
+                                </div>
+                                <input type="range" min="0" max="15" step="0.5" value="15.0" oninput="updateAuxVoltage(this.value)" class="w-full h-1.5 bg-slate-400 rounded-lg">
+                            </div>
+                            <div class="flex items-center justify-between pt-1">
+                                <span class="text-[10px] font-bold text-slate-600">انقر على أي مقبسين للتوصيل</span>
+                                <div class="flex items-center gap-2">
+                                    <div class="flex flex-col items-center">
+                                        <div class="banana-socket bg-slate-900" data-socket="PSU2_NEG" onclick="handleSocketClick(this, 'سالب المصدر 2 (-)')"></div>
+                                        <span class="text-[9px] font-bold mt-0.5">-</span>
+                                    </div>
+                                    <div class="flex flex-col items-center">
+                                        <div class="banana-socket bg-red-600" data-socket="PSU2_POS" onclick="handleSocketClick(this, 'موجب المصدر 2 (+)')"></div>
+                                        <span class="text-[9px] font-bold mt-0.5">+</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- تلميح التوصيل -->
+                <div id="wire-hint" class="mt-3 text-center text-xs text-emerald-100 bg-black/35 rounded-lg py-1.5 px-3 border border-emerald-400/20 relative z-20">
+                    <i class="fa-solid fa-circle-info text-amber-300 ml-1"></i>
+                    انقر على أي مقبس (Socket) في اللوحة ثم انقر على مقبس آخر لتوصيل سلك كهربائي بينهما.
+                </div>
+            </div>
+
+            <!-- لوحة التجارب (Breadboard 830) وتحكم الدائرة (5 أعمدة على الشاشات الكبيرة) -->
+            <div class="xl:col-span-5 bg-slate-900/95 border border-slate-800 rounded-2xl p-4 sm:p-5 flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="flex items-center gap-2">
+                            <i class="fa-solid fa-table-cells text-cyan-400 text-lg"></i>
+                            <h2 class="text-base font-extrabold text-white">لوحة التجارب (Breadboard 830)</h2>
+                        </div>
+                        <span class="px-2.5 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 text-xs font-bold border border-cyan-500/30">
+                            ربط تفاعلي
+                        </span>
+                    </div>
+
+                    <!-- اختيار نوع الربط على لوحة التجارب -->
+                    <div class="grid grid-cols-3 gap-2 mb-4">
+                        <button onclick="setTopology('single')" id="topo-single" class="topo-btn py-2 px-2 rounded-xl text-xs font-bold border border-cyan-500 bg-cyan-500/20 text-cyan-300 cursor-pointer transition">
+                            مقاومة مفردة
+                        </button>
+                        <button onclick="setTopology('series')" id="topo-series" class="topo-btn py-2 px-2 rounded-xl text-xs font-bold border border-slate-700 bg-slate-800 text-slate-300 hover:border-slate-500 cursor-pointer transition">
+                            ربط توالي (Series)
+                        </button>
+                        <button onclick="setTopology('parallel')" id="topo-parallel" class="topo-btn py-2 px-2 rounded-xl text-xs font-bold border border-slate-700 bg-slate-800 text-slate-300 hover:border-slate-500 cursor-pointer transition">
+                            ربط توازي (Parallel)
+                        </button>
+                    </div>
+
+                    <!-- التمثيل البصري للوحة التجارب البيضاء -->
+                    <div class="bg-[#f1f5f9] rounded-xl p-3 border-4 border-slate-400 shadow-inner mb-4 text-slate-800">
+                        <!-- خط التغذية الموجب والسالب العلوي -->
+                        <div class="flex items-center justify-between border-b-2 border-red-500 pb-1.5 mb-2">
+                            <span class="text-xs font-extrabold text-red-600">+ VCC</span>
+                            <div class="flex gap-1.5" id="bb-top-rails"></div>
+                            <span class="text-xs font-extrabold text-blue-600">- GND</span>
+                        </div>
+
+                        <!-- منطقة تركيب المقاومات في المنتصف -->
+                        <div class="bg-slate-200/90 rounded-lg p-2.5 border border-slate-300 my-1">
+                            <div id="bb-visual-circuit" class="flex flex-col items-center justify-center gap-2 min-h-[82px]">
+                                <!-- يتم تحديث الرسم التفاعلي للمقاومات هنا عبر JS -->
+                            </div>
+                        </div>
+
+                        <!-- خط التغذية السفلي -->
+                        <div class="flex items-center justify-between border-t-2 border-blue-600 pt-1.5 mt-2">
+                            <span class="text-xs font-extrabold text-red-600">+ VCC</span>
+                            <div class="flex gap-1.5" id="bb-bottom-rails"></div>
+                            <span class="text-xs font-extrabold text-blue-600">- GND</span>
+                        </div>
+                    </div>
+
+                    <!-- التحكم بقيم المقاومات المركبة على لوحة التجارب -->
+                    <div class="grid grid-cols-2 gap-3 bg-slate-950/70 p-3 rounded-xl border border-slate-800">
+                        <div>
+                            <label class="block text-xs text-slate-400 mb-1">قيمة المقاومة الأولى (R1)</label>
+                            <select id="bb-r1-select" onchange="updateBreadboardValues()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-mono text-white focus:border-cyan-400 outline-none">
+                                <option value="100">100 Ω</option>
+                                <option value="220">220 Ω</option>
+                                <option value="470">470 Ω</option>
+                                <option value="1000" selected>1000 Ω (1 kΩ)</option>
+                                <option value="2200">2200 Ω (2.2 kΩ)</option>
+                                <option value="4700">4700 Ω (4.7 kΩ)</option>
+                                <option value="10000">10000 Ω (10 kΩ)</option>
+                            </select>
+                        </div>
+                        <div id="bb-r2-container" class="opacity-50 pointer-events-none transition">
+                            <label class="block text-xs text-slate-400 mb-1">قيمة المقاومة الثانية (R2)</label>
+                            <select id="bb-r2-select" onchange="updateBreadboardValues()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-mono text-white focus:border-cyan-400 outline-none">
+                                <option value="100">100 Ω</option>
+                                <option value="470">470 Ω</option>
+                                <option value="1000" selected>1000 Ω (1 kΩ)</option>
+                                <option value="2000">2000 Ω (2 kΩ)</option>
+                                <option value="4700">4700 Ω (4.7 kΩ)</option>
+                                <option value="10000">10000 Ω (10 kΩ)</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ملخص توزيع الجهد والتيار على المقاومات -->
+                <div class="mt-3 bg-slate-950/90 border border-slate-800 rounded-xl p-2.5 text-xs font-mono flex flex-wrap justify-between gap-2 text-slate-300">
+                    <span>V(R1): <strong id="detail-vr1" class="text-emerald-400">10.00V</strong></span>
+                    <span>I(R1): <strong id="detail-ir1" class="text-cyan-400">10.00mA</strong></span>
+                    <span>V(R2): <strong id="detail-vr2" class="text-amber-400">0.00V</strong></span>
+                    <span>I(R2): <strong id="detail-ir2" class="text-purple-400">0.00mA</strong></span>
+                </div>
+            </div>
+        </section>
+
+        <!-- القسم الثاني: الأجهزة المختبرية الأربعة الأساسية -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+            <!-- 1. جهاز الأوسيلوسكوب الرقمي (Digital Oscilloscope) -->
+            <div class="lg:col-span-6 bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div class="flex items-center gap-2">
+                        <span class="w-3 h-3 rounded-full bg-cyan-400 animate-pulse"></span>
+                        <h3 class="text-sm sm:text-base font-extrabold text-white">الأوسيلوسكوب الرقمي (Oscilloscope)</h3>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <button onclick="scopeAutoSet()" class="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">
+                            AUTO
+                        </button>
+                        <button id="scope-run-btn" onclick="toggleScopeRun()" class="px-2.5 py-1 rounded bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold cursor-pointer">
+                            RUN
+                        </button>
+                    </div>
+                </div>
+
+                <!-- شاشة عرض الموجات -->
+                <div class="relative rounded-xl overflow-hidden border-2 border-slate-700 bg-[#040d14] mb-3">
+                    <canvas id="oscilloscope-canvas" class="w-full h-56 block"></canvas>
+                    <!-- شريط القياسات داخل الشاشة -->
+                    <div class="bg-slate-950/90 border-t border-slate-800 px-3 py-1.5 flex flex-wrap justify-between text-[11px] font-mono">
+                        <span class="text-yellow-400">CH1: <span id="scope-vdiv-label">2.0V/div</span></span>
+                        <span class="text-cyan-400">Time: <span id="scope-tdiv-label">1.0ms/div</span></span>
+                        <span class="text-emerald-400">Vpp: <span id="scope-vpp-read">10.0V</span></span>
+                        <span class="text-purple-400">Freq: <span id="scope-freq-read">500Hz</span></span>
+                    </div>
+                </div>
+
+                <!-- أزرار التحكم بالأوسيلوسكوب -->
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 bg-slate-950/70 p-3 rounded-xl border border-slate-800 text-xs">
+                    <div>
+                        <label class="block text-slate-400 mb-1">مقياس الجهد (Volts/Div)</label>
+                        <select id="scope-vdiv" onchange="updateScopeSettings()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 font-mono text-yellow-300">
+                            <option value="0.5">0.5 V/div</option>
+                            <option value="1">1.0 V/div</option>
+                            <option value="2" selected>2.0 V/div</option>
+                            <option value="5">5.0 V/div</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-slate-400 mb-1">مقياس الزمن (Time/Div)</label>
+                        <select id="scope-tdiv" onchange="updateScopeSettings()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 font-mono text-cyan-300">
+                            <option value="0.0002">0.2 ms/div</option>
+                            <option value="0.0005">0.5 ms/div</option>
+                            <option value="0.001" selected>1.0 ms/div</option>
+                            <option value="0.002">2.0 ms/div</option>
+                        </select>
+                    </div>
+                    <div class="col-span-2 sm:col-span-1">
+                        <label class="block text-slate-400 mb-1">مصدر الإشارة</label>
+                        <select id="scope-source" onchange="updateScopeSettings()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 font-bold text-white">
+                            <option value="ac" selected>مولد الإشارة (AC)</option>
+                            <option value="dc">مجهز القدرة (DC)</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. مولد الإشارة + مجهز القدرة + الملتيميتر الرقمي (6 أعمدة) -->
+            <div class="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                
+                <!-- مولد الإشارة (Function Generator) -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <h3 class="text-sm font-extrabold text-white flex items-center gap-1.5">
+                                <i class="fa-solid fa-wave-square text-purple-400"></i>
+                                مولد الإشارة (Function Gen)
+                            </h3>
+                            <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-purple-500/20 text-purple-300">FG-200</span>
+                        </div>
+
+                        <!-- شاشة مولد الإشارة -->
+                        <div class="led-display-green rounded-xl p-2.5 mb-3 flex items-center justify-between">
+                            <div>
+                                <div id="fg-freq-display" class="text-xl font-bold">500 Hz</div>
+                                <div class="text-[10px] text-emerald-300/70">FREQUENCY</div>
+                            </div>
+                            <div class="text-left">
+                                <div id="fg-amp-display" class="text-base font-bold text-cyan-300">10.0 Vpp</div>
+                                <div id="fg-wave-display" class="text-[10px] text-amber-300 uppercase">SINE</div>
+                            </div>
+                        </div>
+
+                        <!-- اختيار شكل الموجة -->
+                        <div class="grid grid-cols-3 gap-1.5 mb-3">
+                            <button onclick="setWaveType('sine')" id="wave-btn-sine" class="wave-btn py-1.5 rounded-lg bg-purple-600 text-white text-xs font-bold cursor-pointer">
+                                جيبية ~
+                            </button>
+                            <button onclick="setWaveType('square')" id="wave-btn-square" class="wave-btn py-1.5 rounded-lg bg-slate-800 text-slate-300 text-xs font-bold cursor-pointer">
+                                مربعة ⊓
+                            </button>
+                            <button onclick="setWaveType('triangle')" id="wave-btn-triangle" class="wave-btn py-1.5 rounded-lg bg-slate-800 text-slate-300 text-xs font-bold cursor-pointer">
+                                مثلثة ∧
+                            </button>
+                        </div>
+
+                        <!-- منزلقات التردد والسعة -->
+                        <div class="space-y-2.5 text-xs">
+                            <div>
+                                <div class="flex justify-between text-slate-400 mb-0.5">
+                                    <span>التردد (Frequency)</span>
+                                    <span id="fg-freq-label" class="font-mono text-white">500 Hz</span>
+                                </div>
+                                <input type="range" id="fg-freq-slider" min="100" max="2000" step="50" value="500" oninput="updateFuncGen()" class="w-full h-1.5 bg-slate-800 rounded-lg">
+                            </div>
+                            <div>
+                                <div class="flex justify-between text-slate-400 mb-0.5">
+                                    <span>السعة (Amplitude Vpp)</span>
+                                    <span id="fg-amp-label" class="font-mono text-white">10.0 V</span>
+                                </div>
+                                <input type="range" id="fg-amp-slider" min="1" max="15" step="0.5" value="10" oninput="updateFuncGen()" class="w-full h-1.5 bg-slate-800 rounded-lg">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- الملتيميتر الرقمي (Digital Multimeter - DMM) -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <h3 class="text-sm font-extrabold text-white flex items-center gap-1.5">
+                                <i class="fa-solid fa-gauge text-amber-400"></i>
+                                الملتيميتر الرقمي (DMM)
+                            </h3>
+                            <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/20 text-amber-300">AUTO-RANGE</span>
+                        </div>
+
+                        <!-- شاشة الملتيميتر LCD -->
+                        <div class="lcd-display-dmm rounded-xl p-3 mb-3">
+                            <div class="flex justify-between items-center text-[10px] font-bold opacity-75 mb-0.5">
+                                <span id="dmm-mode-tag">DC VOLTS</span>
+                                <span>AUTO</span>
+                            </div>
+                            <div class="flex items-baseline justify-end gap-1.5">
+                                <span id="dmm-reading" class="text-2xl sm:text-3xl font-black tracking-tight">10.00</span>
+                                <span id="dmm-unit" class="text-sm font-extrabold">V</span>
+                            </div>
+                        </div>
+
+                        <!-- أزرار اختيار وضع القياس -->
+                        <div class="grid grid-cols-3 gap-1.5 mb-3">
+                            <button onclick="setDmmMode('DCV')" id="dmm-btn-DCV" class="dmm-mode-btn py-1.5 rounded-lg bg-amber-500 text-slate-950 text-xs font-extrabold cursor-pointer">
+                                V⎓ (DC)
+                            </button>
+                            <button onclick="setDmmMode('ACV')" id="dmm-btn-ACV" class="dmm-mode-btn py-1.5 rounded-lg bg-slate-800 text-slate-300 text-xs font-bold cursor-pointer">
+                                V~ (AC)
+                            </button>
+                            <button onclick="setDmmMode('DCA')" id="dmm-btn-DCA" class="dmm-mode-btn py-1.5 rounded-lg bg-slate-800 text-slate-300 text-xs font-bold cursor-pointer">
+                                mA (تيار)
+                            </button>
+                            <button onclick="setDmmMode('OHM')" id="dmm-btn-OHM" class="dmm-mode-btn py-1.5 rounded-lg bg-slate-800 text-slate-300 text-xs font-bold cursor-pointer">
+                                Ω (مقاومة)
+                            </button>
+                            <button onclick="setDmmMode('CONT')" id="dmm-btn-CONT" class="dmm-mode-btn py-1.5 rounded-lg bg-slate-800 text-slate-300 text-xs font-bold cursor-pointer">
+                                <i class="fa-solid fa-volume-high"></i> فحص
+                            </button>
+                            <button onclick="setDmmMode('OFF')" id="dmm-btn-OFF" class="dmm-mode-btn py-1.5 rounded-lg bg-slate-800 text-rose-400 text-xs font-bold cursor-pointer">
+                                OFF
+                            </button>
+                        </div>
+
+                        <!-- اختيار نقطة القياس -->
+                        <div>
+                            <label class="block text-xs text-slate-400 mb-1">نقطة وضع مجسات القياس (Probes):</label>
+                            <select id="dmm-probe-point" onchange="updateAllCalculations()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white outline-none focus:border-amber-400">
+                                <option value="total">على أطراف المصدر / الدائرة الكلية</option>
+                                <option value="r1">على أطراف المقاومة الأولى (R1)</option>
+                                <option value="r2">على أطراف المقاومة الثانية (R2)</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- مجهز القدرة المختبري المستقل (Bench DC Power Supply) -->
+                <div class="sm:col-span-2 bg-slate-900 border border-slate-800 rounded-2xl p-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <div class="flex items-center gap-2">
+                            <i class="fa-solid fa-car-battery text-emerald-400"></i>
+                            <h3 class="text-sm font-extrabold text-white">مجهز القدرة المختبري (Bench DC Power Supply)</h3>
+                        </div>
+                        <button id="bench-psu-toggle" onclick="toggleMainPower()" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer transition">
+                            <i class="fa-solid fa-power-off ml-1"></i>الخرج مفعّل (OUTPUT ON)
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-center">
+                        <div class="led-display-red rounded-xl p-2.5 flex justify-around items-center">
+                            <div class="text-center">
+                                <div id="bench-volt-read" class="text-xl font-bold">10.00 V</div>
+                                <div class="text-[10px] text-red-300">VOLTAGE</div>
+                            </div>
+                            <div class="text-center">
+                                <div id="bench-curr-read" class="text-xl font-bold">0.010 A</div>
+                                <div class="text-[10px] text-red-300">CURRENT</div>
+                            </div>
+                        </div>
+                        <div class="sm:col-span-2 space-y-2 text-xs">
+                            <div>
+                                <div class="flex justify-between text-slate-300 mb-1">
+                                    <span>التحكم الدقيق بالفولتية المستمرة (0V - 30V)</span>
+                                    <span id="bench-v-label" class="font-mono text-emerald-400 font-bold">10.0 V</span>
+                                </div>
+                                <input type="range" id="bench-v-slider" min="0" max="30" step="0.1" value="10.0" oninput="setMainVoltage(this.value)" class="w-full h-2 bg-slate-800 rounded-lg">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- القسم الثالث: جدول القراءات المختبرية وحساب نسبة الخطأ وتصدير التقرير -->
+        <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                <div>
+                    <h3 class="text-base font-extrabold text-white flex items-center gap-2">
+                        <i class="fa-solid fa-clipboard-check text-emerald-400"></i>
+                        جدول القراءات المختبرية وحساب نسبة الخطأ
+                    </h3>
+                    <p class="text-xs text-slate-400">سجل قراءاتك الحالية تلقائياً في الجدول وقارن القيم النظرية بالعملية لتوليد تقرير المختبر</p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="recordCurrentReading()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow cursor-pointer transition">
+                        <i class="fa-solid fa-plus ml-1"></i>تسجيل القراءة الحالية
+                    </button>
+                    <button onclick="generateLabReport()" class="px-3.5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold shadow cursor-pointer transition">
+                        <i class="fa-solid fa-file-export ml-1"></i>توليد التقرير المختبري
+                    </button>
+                    <button onclick="clearReadingsTable()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-rose-600/80 text-slate-300 hover:text-white text-xs font-bold cursor-pointer transition">
+                        مسح الجدول
+                    </button>
+                </div>
+            </div>
+
+            <!-- جدول القراءات -->
+            <div class="overflow-x-auto rounded-xl border border-slate-800">
+                <table class="w-full text-right text-xs">
+                    <thead class="bg-slate-950 text-slate-300 border-b border-slate-800">
+                        <tr>
+                            <th class="py-2.5 px-3">#</th>
+                            <th class="py-2.5 px-3">نوع الربط</th>
+                            <th class="py-2.5 px-3">الجهد المصدر (V)</th>
+                            <th class="py-2.5 px-3">المقاومة الكلية (Ω)</th>
+                            <th class="py-2.5 px-3">التيار النظري (mA)</th>
+                            <th class="py-2.5 px-3">التيار العملي المقاس (mA)</th>
+                            <th class="py-2.5 px-3">نسبة الخطأ (%)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="readings-tbody" class="divide-y divide-slate-800/80 bg-slate-900/50 font-mono">
+                        <tr>
+                            <td colspan="7" class="py-5 text-center text-slate-500 font-sans">
+                                لم يتم تسجيل أي قراءة بعد. اضغط على زر "تسجيل القراءة الحالية" لإضافة صف جديد.
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- مربع عرض ونسخ التقرير عند التوليد -->
+            <div id="report-box" class="hidden mt-4 bg-slate-950 border border-cyan-500/40 rounded-xl p-4">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-bold text-cyan-400"><i class="fa-solid fa-file-lines ml-1"></i>التقرير الجاهز للنسخ:</span>
+                    <button onclick="copyReportText()" class="px-3 py-1 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold cursor-pointer">
+                        <i class="fa-solid fa-copy ml-1"></i>نسخ التقرير
+                    </button>
+                </div>
+                <textarea id="report-output" rows="7" readonly class="w-full bg-slate-900 border border-slate-800 rounded-lg p-3 text-xs font-mono text-slate-200 focus:outline-none"></textarea>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- تذييل الصفحة وحقوق الملكية (Footer) -->
+    <footer class="bg-slate-950 border-t border-slate-800/90 mt-8 py-6 px-4">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-right">
+            <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+                    <i class="fa-solid fa-shield-halved text-sm"></i>
+                </div>
+                <p class="text-sm sm:text-base font-extrabold text-slate-200">
+                    جميع الحقوق محفوظة لدى <span class="text-emerald-400">قتيبة ماهر</span>
+                </p>
+            </div>
+
+            <!-- رابط حساب الإنستغرام التفاعلي -->
+            <a href="https://www.instagram.com/05f_1/" target="_blank" rel="noopener noreferrer" 
+               class="group inline-flex items-center gap-2.5 px-4 py-2 rounded-xl bg-gradient-to-r from-purple-600/20 via-pink-600/20 to-amber-500/20 hover:from-purple-600 hover:via-pink-600 hover:to-amber-500 border border-pink-500/40 text-white transition-all duration-300 shadow-lg hover:shadow-pink-500/25">
+                <i class="fa-brands fa-instagram text-lg text-pink-400 group-hover:text-white transition-colors"></i>
+                <span class="text-xs sm:text-sm font-bold text-slate-200 group-hover:text-white">حساب الإنستغرام:</span>
+                <span dir="ltr" class="font-mono font-extrabold text-sm text-pink-300 group-hover:text-white tracking-wider">05f_1</span>
+                <i class="fa-solid fa-arrow-up-right-from-square text-[11px] text-slate-400 group-hover:text-white"></i>
+            </a>
+        </div>
+    </footer>
+
+    <!-- كود البرمجة والمحاكاة الكهربائية ونظام الحماية الذكي -->
+    <script>
+        // ==========================================
+        // 1. نظام الحماية الذكي والمستقر (بدون تعليق المتصفح)
+        // ==========================================
+        (function() {
+            'use strict';
+
+            let toastTimeout = null;
+            function showSecurityToast(message) {
+                const toast = document.getElementById('security-toast');
+                const msgEl = document.getElementById('security-toast-msg');
+                if (!toast || !msgEl) return;
+                msgEl.textContent = message || 'تم تعطيل هذه الخاصية لحماية حقوق الملكية.';
+                toast.classList.remove('translate-y-28', 'opacity-0');
+                clearTimeout(toastTimeout);
+                toastTimeout = setTimeout(() => {
+                    toast.classList.add('translate-y-28', 'opacity-0');
+                }, 2600);
+            }
+
+            // منع النقر بزر الفأرة الأيمن
+            document.addEventListener('contextmenu', function(e) {
+                e.preventDefault();
+                showSecurityToast('تم تعطيل النقر الأيمن لحماية حقوق الملكية.');
+                return false;
+            }, true);
+
+            // منع سحب العناصر
+            document.addEventListener('dragstart', function(e) {
+                e.preventDefault();
+                return false;
+            }, true);
+
+            // منع النسخ والقص خارج مربع التقرير
+            ['copy', 'cut'].forEach(evt => {
+                document.addEventListener(evt, function(e) {
+                    if (e.target && e.target.id === 'report-output') return true;
+                    e.preventDefault();
+                    showSecurityToast('تم تعطيل النسخ لحماية حقوق الملكية.');
+                    return false;
+                }, true);
+            });
+
+            // حظر اختصارات لوحة المفاتيح الخاصة بالمطورين وعرض المصدر والحفظ والطباعة
+            document.addEventListener('keydown', function(e) {
+                const key = (e.key || '').toLowerCase();
+                const code = e.keyCode || e.which;
+                const ctrlOrMeta = e.ctrlKey || e.metaKey;
+                const shiftOrAlt = e.shiftKey || e.altKey;
+
+                // مفتاح F12
+                if (code === 123 || key === 'f12') {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    showSecurityToast('تم تعطيل هذه الخاصية لحماية حقوق الملكية.');
+                    return false;
+                }
+
+                // اختصارات فحص العنصر: Ctrl+Shift+I/J/C/K أو Cmd+Option+I/J/C/U
+                if (ctrlOrMeta && shiftOrAlt && ['i', 'j', 'c', 'k', 'u'].includes(key)) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    showSecurityToast('تم تعطيل اختصارات أدوات المطورين لحماية حقوق الملكية.');
+                    return false;
+                }
+
+                // اختصارات عرض المصدر والحفظ والطباعة والتحديد: Ctrl+U / S / P / A / C
+                if (ctrlOrMeta && ['u', 's', 'p', 'a', 'c', 'x'].includes(key)) {
+                    if ((key === 'c' || key === 'a') && document.activeElement && document.activeElement.id === 'report-output') {
+                        return true;
+                    }
+                    e.preventDefault();
+                    e.stopPropagation();
+                    showSecurityToast('تم تعطيل هذه الخاصية لحماية حقوق الملكية.');
+                    return false;
+                }
+            }, true);
+        })();
+
+        // ==========================================
+        // 2. حالة المختبر المتكاملة (Lab State)
+        // ==========================================
+        const labState = {
+            powerOn: true,
+            voltage: 10.0,
+            auxVoltage: 15.0,
+            topology: 'single', // 'single' | 'series' | 'parallel'
+            r1: 1000,
+            r2: 1000,
+            potValue: 5000,
+            sw1: true,
+            sw2: false,
+            // مولد الإشارة والأوسيلوسكوب
+            waveType: 'sine', // 'sine' | 'square' | 'triangle'
+            freq: 500,
+            amplitudeVpp: 10.0,
+            scopeVoltsDiv: 2.0,
+            scopeTimeDiv: 0.001,
+            scopeSource: 'ac', // 'ac' | 'dc'
+            scopeRunning: true,
+            scopePhase: 0,
+            // الملتيميتر الرقمي
+            dmmMode: 'DCV', // 'DCV' | 'ACV' | 'DCA' | 'OHM' | 'CONT' | 'OFF'
+            // الأسلاك على لوحة EML-003
+            selectedWireColor: '#ef4444',
+            selectedSocketEl: null,
+            wires: [],
+            // القراءات المسجلة
+            readings: []
+        };
+
+        // ==========================================
+        // 3. المحرك الرياضي والكهربائي (Circuit Solver)
+        // ==========================================
+        function calculateCircuitMetrics() {
+            const V_applied = labState.powerOn ? labState.voltage : 0;
+            let Req = labState.r1;
+            let V_r1 = 0, V_r2 = 0, I_r1 = 0, I_r2 = 0, I_total = 0;
+
+            if (labState.topology === 'single') {
+                Req = labState.r1;
+                I_total = V_applied / Req;
+                V_r1 = V_applied;
+                I_r1 = I_total;
+                V_r2 = 0;
+                I_r2 = 0;
+            } else if (labState.topology === 'series') {
+                Req = labState.r1 + labState.r2;
+                I_total = V_applied / Req;
+                I_r1 = I_total;
+                I_r2 = I_total;
+                V_r1 = I_total * labState.r1;
+                V_r2 = I_total * labState.r2;
+            } else if (labState.topology === 'parallel') {
+                Req = (labState.r1 * labState.r2) / (labState.r1 + labState.r2);
+                I_total = V_applied / Req;
+                V_r1 = V_applied;
+                V_r2 = V_applied;
+                I_r1 = V_applied / labState.r1;
+                I_r2 = V_applied / labState.r2;
+            }
+
+            const Power = V_applied * I_total;
+
+            return {
+                V_applied,
+                Req,
+                I_total, // بالـ Ampere
+                Power,   // بالـ Watt
+                V_r1,
+                V_r2,
+                I_r1,
+                I_r2
+            };
+        }
+
+        function updateAllCalculations() {
+            const m = calculateCircuitMetrics();
+
+            // تحديث بطاقات الإحصائيات العلوية
+            document.getElementById('stat-voltage').textContent = m.V_applied.toFixed(2) + ' V';
+            document.getElementById('stat-resistance').textContent = m.Req >= 1000 
+                ? (m.Req / 1000).toFixed(2) + ' kΩ' 
+                : m.Req.toFixed(1) + ' Ω';
+            document.getElementById('stat-current').textContent = (m.I_total * 1000).toFixed(2) + ' mA';
+            document.getElementById('stat-power').textContent = (m.Power * 1000).toFixed(1) + ' mW';
+
+            // تحديث شاشات مجهز القدرة على لوحة EML-003 ومجهز القدرة المختبري
+            document.getElementById('eml-psu1-volt').textContent = m.V_applied.toFixed(1);
+            document.getElementById('eml-psu1-curr').textContent = m.I_total.toFixed(2);
+            document.getElementById('bench-volt-read').textContent = m.V_applied.toFixed(2) + ' V';
+            document.getElementById('bench-curr-read').textContent = m.I_total.toFixed(3) + ' A';
+
+            // تحديث تفاصيل توزيع الجهد والتيار أسفل لوحة التجارب
+            document.getElementById('detail-vr1').textContent = m.V_r1.toFixed(2) + 'V';
+            document.getElementById('detail-ir1').textContent = (m.I_r1 * 1000).toFixed(2) + 'mA';
+            document.getElementById('detail-vr2').textContent = m.V_r2.toFixed(2) + 'V';
+            document.getElementById('detail-ir2').textContent = (m.I_r2 * 1000).toFixed(2) + 'mA';
+
+            // تحديث قراءة الملتيميتر الرقمي (DMM)
+            updateDmmDisplay(m);
+            // تحديث شريط قراءات الأوسيلوسكوب
+            updateScopeReadouts(m);
+        }
+
+        // ==========================================
+        // 4. تحديث شاشة الملتيميتر الرقمي (DMM)
+        // ==========================================
+        function setDmmMode(mode) {
+            labState.dmmMode = mode;
+            document.querySelectorAll('.dmm-mode-btn').forEach(btn => {
+                btn.classList.remove('bg-amber-500', 'text-slate-950', 'font-extrabold');
+                btn.classList.add('bg-slate-800', 'text-slate-300');
+            });
+            const activeBtn = document.getElementById('dmm-btn-' + mode);
+            if (activeBtn) {
+                activeBtn.classList.remove('bg-slate-800', 'text-slate-300');
+                activeBtn.classList.add('bg-amber-500', 'text-slate-950', 'font-extrabold');
+            }
+            updateAllCalculations();
+        }
+
+        function updateDmmDisplay(m) {
+            const readEl = document.getElementById('dmm-reading');
+            const unitEl = document.getElementById('dmm-unit');
+            const tagEl = document.getElementById('dmm-mode-tag');
+            const probe = document.getElementById('dmm-probe-point').value;
+
+            if (labState.dmmMode === 'OFF') {
+                tagEl.textContent = 'POWER OFF';
+                readEl.textContent = '----';
+                unitEl.textContent = '';
+                return;
+            }
+
+            if (labState.dmmMode === 'DCV') {
+                tagEl.textContent = 'DC VOLTS';
+                let val = m.V_applied;
+                if (probe === 'r1') val = m.V_r1;
+                if (probe === 'r2') val = m.V_r2;
+                readEl.textContent = val.toFixed(2);
+                unitEl.textContent = 'V';
+            } else if (labState.dmmMode === 'ACV') {
+                tagEl.textContent = 'AC VOLTS (RMS)';
+                // حساب Vrms من Vpp للمولد
+                let factor = labState.waveType === 'sine' ? (1 / (2 * Math.sqrt(2))) : (labState.waveType === 'square' ? 0.5 : (1 / (2 * Math.sqrt(3))));
+                let vrms = labState.amplitudeVpp * factor;
+                if (probe === 'r1' && labState.topology === 'series') vrms *= (labState.r1 / (labState.r1 + labState.r2));
+                if (probe === 'r2' && labState.topology === 'series') vrms *= (labState.r2 / (labState.r1 + labState.r2));
+                if (probe === 'r2' && labState.topology === 'single') vrms = 0;
+                readEl.textContent = vrms.toFixed(2);
+                unitEl.textContent = 'V~';
+            } else if (labState.dmmMode === 'DCA') {
+                tagEl.textContent = 'DC CURRENT';
+                let curr = m.I_total;
+                if (probe === 'r1') curr = m.I_r1;
+                if (probe === 'r2') curr = m.I_r2;
+                readEl.textContent = (curr * 1000).toFixed(2);
+                unitEl.textContent = 'mA';
+            } else if (labState.dmmMode === 'OHM') {
+                tagEl.textContent = 'RESISTANCE';
+                let res = m.Req;
+                if (probe === 'r1') res = labState.r1;
+                if (probe === 'r2') res = labState.topology === 'single' ? 0 : labState.r2;
+                if (res >= 1000) {
+                    readEl.textContent = (res / 1000).toFixed(2);
+                    unitEl.textContent = 'kΩ';
+                } else {
+                    readEl.textContent = res.toFixed(1);
+                    unitEl.textContent = 'Ω';
+                }
+            } else if (labState.dmmMode === 'CONT') {
+                tagEl.textContent = 'CONTINUITY';
+                const isShort = (probe === 'r2' && labState.topology === 'single') || m.Req < 50;
+                readEl.textContent = isShort ? '000.2' : 'OL';
+                unitEl.textContent = isShort ? 'Ω 🔊' : '';
+            }
+        }
+
+        // ==========================================
+        // 5. التحكم بمجهز القدرة ولوحة التجارب و EML-003
+        // ==========================================
+        function setMainVoltage(val) {
+            labState.voltage = parseFloat(val);
+            document.getElementById('eml-psu1-slider').value = Math.min(15, labState.voltage);
+            document.getElementById('eml-psu1-slider-val').textContent = Math.min(15, labState.voltage).toFixed(1) + ' V';
+            document.getElementById('bench-v-slider').value = labState.voltage;
+            document.getElementById('bench-v-label').textContent = labState.voltage.toFixed(1) + ' V';
+            updateAllCalculations();
+        }
+
+        function updateAuxVoltage(val) {
+            labState.auxVoltage = parseFloat(val);
+            document.getElementById('eml-psu2-volt').textContent = labState.auxVoltage.toFixed(1);
+            document.getElementById('eml-psu2-slider-val').textContent = labState.auxVoltage.toFixed(1) + ' V';
+        }
+
+        function toggleMainPower() {
+            labState.powerOn = !labState.powerOn;
+            const emlBtn = document.getElementById('eml-psu1-power-btn');
+            const emlLed = document.getElementById('eml-psu1-led');
+            const benchBtn = document.getElementById('bench-psu-toggle');
+
+            if (labState.powerOn) {
+                emlBtn.textContent = 'POWER: ON';
+                emlBtn.className = 'px-3 py-1 rounded bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-xs shadow cursor-pointer';
+                emlLed.className = 'w-2.5 h-2.5 rounded-full bg-red-600 shadow-[0_0_8px_#dc2626]';
+                benchBtn.innerHTML = '<i class="fa-solid fa-power-off ml-1"></i>الخرج مفعّل (OUTPUT ON)';
+                benchBtn.className = 'px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer transition';
+            } else {
+                emlBtn.textContent = 'POWER: OFF';
+                emlBtn.className = 'px-3 py-1 rounded bg-slate-600 hover:bg-slate-500 text-white font-bold text-xs shadow cursor-pointer';
+                emlLed.className = 'w-2.5 h-2.5 rounded-full bg-slate-700';
+                benchBtn.innerHTML = '<i class="fa-solid fa-power-off ml-1"></i>الخرج متوقف (OUTPUT OFF)';
+                benchBtn.className = 'px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer transition';
+            }
+            updateAllCalculations();
+        }
+
+        function toggleSwitch(num) {
+            if (num === 1) {
+                labState.sw1 = !labState.sw1;
+                const el = document.getElementById('sw1-state');
+                el.textContent = labState.sw1 ? 'ON' : 'OFF';
+                el.className = labState.sw1 
+                    ? 'px-1.5 py-0.5 rounded bg-emerald-500 text-slate-950 font-bold text-[10px]' 
+                    : 'px-1.5 py-0.5 rounded bg-slate-600 text-slate-200 font-bold text-[10px]';
+            } else {
+                labState.sw2 = !labState.sw2;
+                const el = document.getElementById('sw2-state');
+                el.textContent = labState.sw2 ? 'ON' : 'OFF';
+                el.className = labState.sw2 
+                    ? 'px-1.5 py-0.5 rounded bg-emerald-500 text-slate-950 font-bold text-[10px]' 
+                    : 'px-1.5 py-0.5 rounded bg-slate-600 text-slate-200 font-bold text-[10px]';
+            }
+        }
+
+        function updatePotentiometer(val) {
+            labState.potValue = parseInt(val);
+            document.getElementById('pot-val-label').textContent = (labState.potValue / 1000).toFixed(1) + 'kΩ';
+        }
+
+        // تحديث لوحة التجارب Breadboard
+        function setTopology(topo) {
+            labState.topology = topo;
+            document.querySelectorAll('.topo-btn').forEach(btn => {
+                btn.className = 'topo-btn py-2 px-2 rounded-xl text-xs font-bold border border-slate-700 bg-slate-800 text-slate-300 hover:border-slate-500 cursor-pointer transition';
+            });
+            const active = document.getElementById('topo-' + topo);
+            if (active) {
+                active.className = 'topo-btn py-2 px-2 rounded-xl text-xs font-bold border border-cyan-500 bg-cyan-500/20 text-cyan-300 cursor-pointer transition';
+            }
+
+            const r2Container = document.getElementById('bb-r2-container');
+            if (topo === 'single') {
+                r2Container.classList.add('opacity-50', 'pointer-events-none');
+            } else {
+                r2Container.classList.remove('opacity-50', 'pointer-events-none');
+            }
+
+            renderBreadboardVisual();
+            updateAllCalculations();
+        }
+
+        function updateBreadboardValues() {
+            labState.r1 = parseFloat(document.getElementById('bb-r1-select').value);
+            labState.r2 = parseFloat(document.getElementById('bb-r2-select').value);
+            renderBreadboardVisual();
+            updateAllCalculations();
+        }
+
+        function renderBreadboardVisual() {
+            // رسم ثقوب التغذية
+            const topRails = document.getElementById('bb-top-rails');
+            const botRails = document.getElementById('bb-bottom-rails');
+            if (topRails && topRails.children.length === 0) {
+                for (let i = 0; i < 14; i++) {
+                    topRails.innerHTML += '<div class="bb-hole"></div>';
+                    botRails.innerHTML += '<div class="bb-hole"></div>';
+                }
+            }
+
+            const container = document.getElementById('bb-visual-circuit');
+            const r1Label = labState.r1 >= 1000 ? (labState.r1 / 1000) + 'kΩ' : labState.r1 + 'Ω';
+            const r2Label = labState.r2 >= 1000 ? (labState.r2 / 1000) + 'kΩ' : labState.r2 + 'Ω';
+
+            const resistorBadge = (name, val, color) => `
+                <div class="flex items-center">
+                    <div class="w-4 h-1 bg-slate-500"></div>
+                    <div class="px-3 py-1 rounded bg-[#e6c896] border-2 border-amber-800 shadow-sm flex items-center gap-1.5">
+                        <span class="w-1.5 h-4 bg-red-600 inline-block"></span>
+                        <span class="w-1.5 h-4 bg-purple-700 inline-block"></span>
+                        <span class="text-[11px] font-mono font-extrabold text-slate-900">${name}: ${val}</span>
+                        <span class="w-1.5 h-4 bg-amber-500 inline-block"></span>
+                    </div>
+                    <div class="w-4 h-1 bg-slate-500"></div>
+                </div>
+            `;
+
+            if (labState.topology === 'single') {
+                container.innerHTML = `
+                    <div class="flex items-center">
+                        <span class="w-2.5 h-2.5 rounded-full bg-red-600"></span>
+                        ${resistorBadge('R1', r1Label)}
+                        <span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span>
+                    </div>
+                    <span class="text-[11px] font-bold text-slate-600">دائرة مقاومة مفردة متصلة بين (+VCC) و (GND)</span>
+                `;
+            } else if (labState.topology === 'series') {
+                container.innerHTML = `
+                    <div class="flex flex-wrap items-center justify-center">
+                        <span class="w-2.5 h-2.5 rounded-full bg-red-600"></span>
+                        ${resistorBadge('R1', r1Label)}
+                        ${resistorBadge('R2', r2Label)}
+                        <span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span>
+                    </div>
+                    <span class="text-[11px] font-bold text-slate-600">ربط على التوالي (Series): التيار متساوٍ والجهد يتجزأ</span>
+                `;
+            } else {
+                container.innerHTML = `
+                    <div class="flex flex-col gap-1.5 items-center">
+                        <div class="flex items-center">
+                            <span class="w-2.5 h-2.5 rounded-full bg-red-600"></span>
+                            ${resistorBadge('R1', r1Label)}
+                            <span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span>
+                        </div>
+                        <div class="flex items-center">
+                            <span class="w-2.5 h-2.5 rounded-full bg-red-600"></span>
+                            ${resistorBadge('R2', r2Label)}
+                            <span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span>
+                        </div>
+                    </div>
+                    <span class="text-[11px] font-bold text-slate-600">ربط على التوازي (Parallel): الجهد متساوٍ والتيار يتجزأ</span>
+                `;
+            }
+        }
+
+        // ==========================================
+        // 6. نظام توصيل الأسلاك على لوحة EML-003
+        // ==========================================
+        function setWireColor(color, btn) {
+            labState.selectedWireColor = color;
+            document.querySelectorAll('.wire-color-btn').forEach(b => {
+                b.classList.remove('ring-2', 'ring-white');
+                b.classList.add('opacity-70');
+            });
+            btn.classList.remove('opacity-70');
+            btn.classList.add('ring-2', 'ring-white');
+        }
+
+        function handleSocketClick(el, label) {
+            if (!labState.selectedSocketEl) {
+                labState.selectedSocketEl = el;
+                el.classList.add('selected-socket');
+                document.getElementById('wire-hint').innerHTML = 
+                    `<i class="fa-solid fa-plug text-yellow-300 ml-1"></i> تم تحديد <strong>${label}</strong> — اختر المقبس الثاني لإكمال التوصيل.`;
+            } else if (labState.selectedSocketEl === el) {
+                el.classList.remove('selected-socket');
+                labState.selectedSocketEl = null;
+                document.getElementById('wire-hint').innerHTML = 
+                    `<i class="fa-solid fa-circle-info text-amber-300 ml-1"></i> تم إلغاء التحديد. انقر على أي مقبس لبدء التوصيل.`;
+            } else {
+                const startId = labState.selectedSocketEl.getAttribute('data-socket');
+                const endId = el.getAttribute('data-socket');
+                labState.wires.push({
+                    from: startId,
+                    to: endId,
+                    color: labState.selectedWireColor
+                });
+                labState.selectedSocketEl.classList.remove('selected-socket');
+                labState.selectedSocketEl = null;
+                document.getElementById('wire-hint').innerHTML = 
+                    `<i class="fa-solid fa-check-circle text-emerald-400 ml-1"></i> تم توصيل السلك بنجاح! عدد الأسلاك المتصلة: <strong>${labState.wires.length}</strong>`;
+                redrawWires();
+            }
+        }
+
+        function redrawWires() {
+            const svg = document.getElementById('wires-svg');
+            const board = document.getElementById('eml-board-container');
+            if (!svg || !board) return;
+
+            const boardRect = board.getBoundingClientRect();
+            svg.innerHTML = '';
+
+            labState.wires.forEach((w) => {
+                const el1 = board.querySelector(`[data-socket="${w.from}"]`);
+                const el2 = board.querySelector(`[data-socket="${w.to}"]`);
+                if (!el1 || !el2) return;
+
+                const r1 = el1.getBoundingClientRect();
+                const r2 = el2.getBoundingClientRect();
+
+                const x1 = r1.left - boardRect.left + r1.width / 2;
+                const y1 = r1.top - boardRect.top + r1.height / 2;
+                const x2 = r2.left - boardRect.left + r2.width / 2;
+                const y2 = r2.top - boardRect.top + r2.height / 2;
+
+                // منحنى طبيعي لتدلي السلك
+                const midX = (x1 + x2) / 2;
+                const midY = Math.max(y1, y2) + 38;
+
+                const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                path.setAttribute('d', `M ${x1} ${y1} Q ${midX} ${midY} ${x2} ${y2}`);
+                path.setAttribute('fill', 'none');
+                path.setAttribute('stroke', w.color);
+                path.setAttribute('stroke-width', '4');
+                path.setAttribute('stroke-linecap', 'round');
+                path.setAttribute('opacity', '0.92');
+                svg.appendChild(path);
+            });
+        }
+
+        function clearAllWires() {
+            labState.wires = [];
+            if (labState.selectedSocketEl) {
+                labState.selectedSocketEl.classList.remove('selected-socket');
+                labState.selectedSocketEl = null;
+            }
+            redrawWires();
+            document.getElementById('wire-hint').innerHTML = 
+                `<i class="fa-solid fa-broom text-amber-300 ml-1"></i> تم مسح جميع الأسلاك من اللوحة.`;
+        }
+
+        window.addEventListener('resize', () => {
+            redrawWires();
+            resizeScopeCanvas();
+        });
+
+        // ==========================================
+        // 7. مولد الإشارة والأوسيلوسكوب الحي (Canvas)
+        // ==========================================
+        function setWaveType(type) {
+            labState.waveType = type;
+            document.querySelectorAll('.wave-btn').forEach(b => {
+                b.className = 'wave-btn py-1.5 rounded-lg bg-slate-800 text-slate-300 text-xs font-bold cursor-pointer';
+            });
+            const active = document.getElementById('wave-btn-' + type);
+            if (active) active.className = 'wave-btn py-1.5 rounded-lg bg-purple-600 text-white text-xs font-bold cursor-pointer';
+            document.getElementById('fg-wave-display').textContent = type.toUpperCase();
+            updateAllCalculations();
+        }
+
+        function updateFuncGen() {
+            labState.freq = parseInt(document.getElementById('fg-freq-slider').value);
+            labState.amplitudeVpp = parseFloat(document.getElementById('fg-amp-slider').value);
+
+            document.getElementById('fg-freq-display').textContent = labState.freq + ' Hz';
+            document.getElementById('fg-freq-label').textContent = labState.freq + ' Hz';
+            document.getElementById('fg-amp-display').textContent = labState.amplitudeVpp.toFixed(1) + ' Vpp';
+            document.getElementById('fg-amp-label').textContent = labState.amplitudeVpp.toFixed(1) + ' V';
+            updateAllCalculations();
+        }
+
+        function updateScopeSettings() {
+            labState.scopeVoltsDiv = parseFloat(document.getElementById('scope-vdiv').value);
+            labState.scopeTimeDiv = parseFloat(document.getElementById('scope-tdiv').value);
+            labState.scopeSource = document.getElementById('scope-source').value;
+            updateAllCalculations();
+        }
+
+        function updateScopeReadouts(m) {
+            document.getElementById('scope-vdiv-label').textContent = labState.scopeVoltsDiv.toFixed(1) + 'V/div';
+            document.getElementById('scope-tdiv-label').textContent = (labState.scopeTimeDiv * 1000).toFixed(1) + 'ms/div';
+
+            if (labState.scopeSource === 'ac') {
+                document.getElementById('scope-vpp-read').textContent = labState.amplitudeVpp.toFixed(1) + 'V';
+                document.getElementById('scope-freq-read').textContent = labState.freq + 'Hz';
+            } else {
+                document.getElementById('scope-vpp-read').textContent = m.V_applied.toFixed(1) + 'V (DC)';
+                document.getElementById('scope-freq-read').textContent = '0 Hz';
+            }
+        }
+
+        function scopeAutoSet() {
+            if (labState.scopeSource === 'ac') {
+                const vpp = labState.amplitudeVpp;
+                labState.scopeVoltsDiv = vpp <= 3 ? 0.5 : (vpp <= 6 ? 1 : (vpp <= 12 ? 2 : 5));
+                document.getElementById('scope-vdiv').value = labState.scopeVoltsDiv.toString();
+
+                const period = 1 / labState.freq;
+                const idealTdiv = period / 2.5;
+                if (idealTdiv <= 0.0003) labState.scopeTimeDiv = 0.0002;
+                else if (idealTdiv <= 0.0007) labState.scopeTimeDiv = 0.0005;
+                else if (idealTdiv <= 0.0015) labState.scopeTimeDiv = 0.001;
+                else labState.scopeTimeDiv = 0.002;
+                document.getElementById('scope-tdiv').value = labState.scopeTimeDiv.toString();
+            } else {
+                labState.scopeVoltsDiv = 5;
+                document.getElementById('scope-vdiv').value = '5';
+            }
+            updateAllCalculations();
+        }
+
+        function toggleScopeRun() {
+            labState.scopeRunning = !labState.scopeRunning;
+            const btn = document.getElementById('scope-run-btn');
+            if (labState.scopeRunning) {
+                btn.textContent = 'RUN';
+                btn.className = 'px-2.5 py-1 rounded bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold cursor-pointer';
+            } else {
+                btn.textContent = 'STOP';
+                btn.className = 'px-2.5 py-1 rounded bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer';
+            }
+        }
+
+        function resizeScopeCanvas() {
+            const canvas = document.getElementById('oscilloscope-canvas');
+            if (!canvas) return;
+            const rect = canvas.getBoundingClientRect();
+            canvas.width = rect.width || 500;
+            canvas.height = rect.height || 224;
+        }
+
+        function drawOscilloscopeLoop() {
+            const canvas = document.getElementById('oscilloscope-canvas');
+            if (canvas) {
+                const ctx = canvas.getContext('2d');
+                const w = canvas.width;
+                const h = canvas.height;
+
+                // خلفية الشاشة
+                ctx.fillStyle = '#040d14';
+                ctx.fillRect(0, 0, w, h);
+
+                // شبكة المربعات (10 أعمدة × 8 صفوف)
+                const cols = 10;
+                const rows = 8;
+                const cellW = w / cols;
+                const cellH = h / rows;
+
+                ctx.strokeStyle = 'rgba(56, 189, 248, 0.14)';
+                ctx.lineWidth = 1;
+                for (let i = 1; i < cols; i++) {
+                    ctx.beginPath();
+                    ctx.moveTo(i * cellW, 0);
+                    ctx.lineTo(i * cellW, h);
+                    ctx.stroke();
+                }
+                for (let j = 1; j < rows; j++) {
+                    ctx.beginPath();
+                    ctx.moveTo(0, j * cellH);
+                    ctx.lineTo(w, j * cellH);
+                    ctx.stroke();
+                }
+
+                // المحوران المركزيان
+                ctx.strokeStyle = 'rgba(56, 189, 248, 0.38)';
+                ctx.beginPath();
+                ctx.moveTo(0, h / 2);
+                ctx.lineTo(w, h / 2);
+                ctx.moveTo(w / 2, 0);
+                ctx.lineTo(w / 2, h);
+                ctx.stroke();
+
+                // رسم الموجة
+                ctx.strokeStyle = '#facc15';
+                ctx.lineWidth = 2.5;
+                ctx.shadowColor = 'rgba(250, 204, 21, 0.6)';
+                ctx.shadowBlur = 8;
+                ctx.beginPath();
+
+                const totalTime = labState.scopeTimeDiv * cols;
+                const vPeak = labState.amplitudeVpp / 2;
+                const dcV = labState.powerOn ? labState.voltage : 0;
+
+                for (let px = 0; px <= w; px++) {
+                    const t = (px / w) * totalTime;
+                    let volts = 0;
+
+                    if (labState.scopeSource === 'dc') {
+                        volts = dcV;
+                    } else {
+                        const angle = 2 * Math.PI * labState.freq * t + labState.scopePhase;
+                        if (labState.waveType === 'sine') {
+                            volts = vPeak * Math.sin(angle);
+                        } else if (labState.waveType === 'square') {
+                            volts = Math.sin(angle) >= 0 ? vPeak : -vPeak;
+                        } else if (labState.waveType === 'triangle') {
+                            volts = (2 * vPeak / Math.PI) * Math.asin(Math.sin(angle));
+                        }
+                    }
+
+                    const y = (h / 2) - (volts / labState.scopeVoltsDiv) * cellH;
+                    if (px === 0) ctx.moveTo(px, y);
+                    else ctx.lineTo(px, y);
+                }
+                ctx.stroke();
+                ctx.shadowBlur = 0;
+
+                if (labState.scopeRunning) {
+                    labState.scopePhase += 0.08;
+                }
+            }
+            requestAnimationFrame(drawOscilloscopeLoop);
+        }
+
+        // ==========================================
+        // 8. التجارب الجاهزة وجدول التقرير المختبري
+        // ==========================================
+        function loadPreset(preset) {
+            if (preset === 'ohm') {
+                setTopology('single');
+                document.getElementById('bb-r1-select').value = '1000';
+                updateBreadboardValues();
+                setMainVoltage(10.0);
+                setDmmMode('DCA');
+                document.getElementById('scope-source').value = 'dc';
+                updateScopeSettings();
+            } else if (preset === 'series') {
+                setTopology('series');
+                document.getElementById('bb-r1-select').value = '1000';
+                document.getElementById('bb-r2-select').value = '2000';
+                updateBreadboardValues();
+                setMainVoltage(12.0);
+                setDmmMode('DCV');
+                document.getElementById('dmm-probe-point').value = 'r1';
+                updateAllCalculations();
+            } else if (preset === 'parallel') {
+                setTopology('parallel');
+                document.getElementById('bb-r1-select').value = '1000';
+                document.getElementById('bb-r2-select').value = '1000';
+                updateBreadboardValues();
+                setMainVoltage(10.0);
+                setDmmMode('DCA');
+                document.getElementById('dmm-probe-point').value = 'total';
+                updateAllCalculations();
+            } else if (preset === 'ac_scope') {
+                setWaveType('sine');
+                document.getElementById('fg-freq-slider').value = '1000';
+                document.getElementById('fg-amp-slider').value = '8';
+                updateFuncGen();
+                document.getElementById('scope-source').value = 'ac';
+                updateScopeSettings();
+                scopeAutoSet();
+                setDmmMode('ACV');
+            }
+        }
+
+        function recordCurrentReading() {
+            const m = calculateCircuitMetrics();
+            const theoCurrentMa = m.I_total * 1000;
+            // محاكاة تفاوت عملي طفيف جداً (±0.5%) يحاكي دقة الأجهزة المختبرية الحقيقية
+            const jitter = (Math.random() - 0.5) * 0.01 * theoCurrentMa;
+            const pracCurrentMa = Math.max(0, theoCurrentMa + jitter);
+            const errorPct = theoCurrentMa > 0 
+                ? (Math.abs(theoCurrentMa - pracCurrentMa) / theoCurrentMa) * 100 
+                : 0;
+
+            const topoName = labState.topology === 'single' ? 'مقاومة مفردة' : (labState.topology === 'series' ? 'توالي (Series)' : 'توازي (Parallel)');
+
+            labState.readings.push({
+                topo: topoName,
+                voltage: m.V_applied.toFixed(2),
+                req: m.Req.toFixed(1),
+                theoI: theoCurrentMa.toFixed(2),
+                pracI: pracCurrentMa.toFixed(2),
+                err: errorPct.toFixed(2)
+            });
+
+            renderReadingsTable();
+        }
+
+        function renderReadingsTable() {
+            const tbody = document.getElementById('readings-tbody');
+            if (labState.readings.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="7" class="py-5 text-center text-slate-500 font-sans">
+                            لم يتم تسجيل أي قراءة بعد. اضغط على زر "تسجيل القراءة الحالية" لإضافة صف جديد.
+                        </td>
+                    </tr>`;
+                return;
+            }
+
+            tbody.innerHTML = labState.readings.map((r, idx) => `
+                <tr class="hover:bg-slate-800/50 transition">
+                    <td class="py-2 px-3 text-slate-400">${idx + 1}</td>
+                    <td class="py-2 px-3 font-sans font-bold text-cyan-300">${r.topo}</td>
+                    <td class="py-2 px-3 text-emerald-400">${r.voltage} V</td>
+                    <td class="py-2 px-3 text-amber-300">${r.req} Ω</td>
+                    <td class="py-2 px-3 text-white">${r.theoI} mA</td>
+                    <td class="py-2 px-3 text-purple-300">${r.pracI} mA</td>
+                    <td class="py-2 px-3 text-rose-400">${r.err}%</td>
+                </tr>
+            `).join('');
+        }
+
+        function clearReadingsTable() {
+            labState.readings = [];
+            renderReadingsTable();
+            document.getElementById('report-box').classList.add('hidden');
+        }
+
+        function generateLabReport() {
+            const box = document.getElementById('report-box');
+            const out = document.getElementById('report-output');
+            box.classList.remove('hidden');
+
+            let lines = [
+                '====================================================',
+                'تقرير مختبر أسس هندسة الكهرباء العملي (EML-003)',
+                '====================================================',
+                `التاريخ: ${new Date().toLocaleDateString('ar-IQ')}`,
+                `عدد القراءات المسجلة: ${labState.readings.length}`,
+                '----------------------------------------------------'
+            ];
+
+            if (labState.readings.length === 0) {
+                const m = calculateCircuitMetrics();
+                lines.push(`القراءة اللحظية الحالية:`);
+                lines.push(`- الجهد المطبق: ${m.V_applied.toFixed(2)} V`);
+                lines.push(`- المقاومة المكافئة: ${m.Req.toFixed(1)} Ω`);
+                lines.push(`- التيار المحسوب: ${(m.I_total * 1000).toFixed(2)} mA`);
+            } else {
+                labState.readings.forEach((r, i) => {
+                    lines.push(`${i + 1}) [${r.topo}] V=${r.voltage}V | Req=${r.req}Ω | I_theo=${r.theoI}mA | I_prac=${r.pracI}mA | Error=${r.err}%`);
+                });
+            }
+
+            lines.push('----------------------------------------------------');
+            lines.push('جميع الحقوق محفوظة لدى قتيبة ماهر | Instagram: @05f_1');
+            out.value = lines.join('\n');
+        }
+
+        function copyReportText() {
+            const out = document.getElementById('report-output');
+            out.select();
+            document.execCommand('copy');
+        }
+
+        // ==========================================
+        // 9. التهيئة والتشغيل الفوري عند تحميل الصفحة
+        // ==========================================
+        window.addEventListener('DOMContentLoaded', () => {
+            renderBreadboardVisual();
+            updateAllCalculations();
+            resizeScopeCanvas();
+            drawOscilloscopeLoop();
+        });
+    </script>
+</body>
+</html>
+```
